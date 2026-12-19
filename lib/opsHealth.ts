@@ -22,6 +22,14 @@ const STALE_AFTER_MINUTES: Record<string, number> = {
   manual_review: 12 * 60,
 };
 
+/**
+ * Paused Dec 19 2026 while the project is parked: the only open orders are the
+ * owner's own test runs, and the twice-daily "orders waiting" email was noise.
+ * The database check and its "site is down" alert still run. Set to false to
+ * resume the stale-order email before taking real orders again.
+ */
+const STALE_ORDER_ALERTS_PAUSED = true;
+
 export type HealthReport = {
   databaseOk: boolean;
   staleOrders: Array<{ id: number; status: string; idleMinutes: number }>;
@@ -75,7 +83,7 @@ export async function runHealthCheck(): Promise<HealthReport> {
   }
 
   let alerted = false;
-  if (staleOrders.length > 0) {
+  if (staleOrders.length > 0 && !STALE_ORDER_ALERTS_PAUSED) {
     alerted = await alertOperator({
       subject: `${staleOrders.length} order${staleOrders.length === 1 ? "" : "s"} waiting too long`,
       lines: staleOrders.map((o) => {
